@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs'
+import { copyFileSync, readFileSync } from 'fs'
 import { resolve } from 'path'
 import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
@@ -18,6 +18,16 @@ export default defineConfig({
       exclude: ['src/**/*.spec.ts', 'src/standalone/**'],
       // One declaration file per entry: no relative imports, so `nodenext` consumers resolve them too.
       bundleTypes: true,
+      // A `require()` host under node16 reads a `.d.ts` of this `"type": "module"` package as ESM
+      // ("Masquerading as ESM"). The rolled files import nothing relative, so a `.d.cts` copy is enough.
+      afterBuild: () => {
+        for (const entry of ['index', 'vue']) {
+          copyFileSync(
+            resolve(import.meta.dirname, `dist/${entry}.d.ts`),
+            resolve(import.meta.dirname, `dist/${entry}.d.cts`),
+          )
+        }
+      },
     }),
   ],
   build: {
